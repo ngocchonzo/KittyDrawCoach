@@ -1,0 +1,37 @@
+.DS_Store
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+
+backend/data/
+
+# Xcode and Swift build products
+.build/
+*.xcarchive
+*.ipa
+*.dSYM
+*.dSYM.zip
+*.xcresult
+.swiftpm/xcode/
+
+# Local service state and dependencies
+node_modules/
+*.log
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+
+# Private configuration and signing material
+.env
+.env.*
+!.env.example
+*.local.xcconfig
+Secrets.xcconfig
+*.p12
+*.p8
+*.pem
+*.key
+*.mobileprovision
+*.cer
