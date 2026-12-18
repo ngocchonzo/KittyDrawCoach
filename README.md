@@ -2,11 +2,11 @@
 
 A personal iOS project by [ngocchonzo](https://github.com/ngocchonzo).
 
-Practice drawing on paper with eight guided lessons in shapes, proportions, perspective, and shading. Photograph your work, assess it against the lesson goal, and keep a private practice journal. Miu suggests what to try next based on your experience and latest self-check.
+Practice drawing on paper with 20 illustrated lessons in Shapes, At home, Outdoors, Animals, and Picture stories. Photograph your work, assess it against the lesson goal, and keep a private practice journal. Miu suggests what to try next based on your experience and latest self-check.
 
 ## Quick demo
 
-Choose a lesson such as **Shade a sphere**, follow the steps, and add a photo of your drawing. Select **Goal met** or **Needs more practice**, then reopen the entry in **Journal**. You can complete this flow offline. Sharing a drawing, syncing a journal, and requesting feedback use the optional backend.
+Choose a lesson such as **My little house**, follow the steps, and add a photo of your drawing. Select **I did it!** or **I’ll try again**, then reopen the entry in **Journal**. You can complete this flow offline. Sharing a drawing, syncing a journal, and requesting feedback use the optional backend.
 
 ## Run in Xcode
 
@@ -30,21 +30,21 @@ Choose a lesson such as **Shade a sphere**, follow the steps, and add a photo of
 ## Features
 
 - Choose an experience level during onboarding or change it from the Home screen.
-- Explore eight lessons covering shapes, proportions, perspective, and shading.
+- Explore 20 lessons, including four scenes that combine earlier drawings. Hide the picture for a memory challenge or use **Try another idea** on the last step for one of 40 creative prompts.
 - Add a photo, check your drawing against the lesson goal, and get a tip if you need more practice.
 - View and delete saved sessions in the journal. See how many sessions you completed for each skill.
 - Drawing photos, self-checks, and feedback are saved in your local journal. From a saved entry, you can share its photo and lesson name with Community.
 
 ## Try drawing feedback
 
-1. Install Node.js 22.13 or later. The backend uses built-in modules. The shared Xcode scheme starts the sample service automatically when running on the simulator if port 8787 has no responding service. To start it manually, run this from the repository root before launching the app.
+1. Install Node.js 22.13 or later. The backend uses built-in modules. The shared Xcode scheme starts the sample service automatically when running on the simulator if port 8790 has no responding service. To start it manually, run this from the repository root before launching the app.
 
    ```sh
    node backend/server.mjs --sample
    ```
 
-2. Run the **Debug** build on the iPhone Simulator. Open a lesson, finish the drawing steps, add a photo, and tap **Get AI feedback**. The sample response is fixed and marked **Sample feedback**. It makes no external requests.
-3. Tap **Goal met** or **Needs more practice** to save the session. If feedback has arrived, it is saved with the session and can be reopened from **Journal**.
+2. Run the **Debug** build on the iPhone Simulator. Open a lesson, finish the drawing steps, add a photo, and tap **Get AI feedback**. The sample tip depends on the lesson, not the photo, and marked **Sample feedback**. It makes no external requests.
+3. Tap **I did it!** or **I’ll try again** to save the session. If feedback has arrived, it is saved with the session and can be reopened from **Journal**.
 
 ## Enable live AI feedback
 
@@ -64,13 +64,19 @@ The supplied server listens on the local Mac. A physical iPhone or a Release bui
 2. From **Journal**, open a saved drawing and choose **Share to Community → Share drawing → View in Community**.
 3. To take down a post you shared, tap **Remove from Community** in the feed or on the journal entry.
 
-The local server uses port 8787 and stores posts and accounts in `backend/data/community.sqlite`. If Community is unavailable, look at `backend/data/server.log` or run `node backend/server.mjs --sample` from the project folder. A physical iPhone or Release build uses an HTTPS endpoint configured via `COMMUNITY_ENDPOINT`, including the `/community` path.
+The local server uses port 8790 and stores posts and accounts in `backend/data/community.sqlite`. If Community is unavailable, look at `backend/data/server.log` or run `node backend/server.mjs --sample` from the project folder. A physical iPhone or Release build uses an HTTPS endpoint configured via `COMMUNITY_ENDPOINT`, including the `/community` path.
 
-Check the running service with `curl -fsS http://127.0.0.1:8787/health`. Expect `{"service":"kittydrawcoach"}`. If the port is already in use, check for an existing server before starting another instance.
+Check the running service with `curl -fsS http://127.0.0.1:8790/health`. Expect `{"service":"kittydrawcoach"}`. If the port is already in use, check for an existing server before starting another instance.
 
 ## Account and journal sync
 
-Open the account button in **Journal** or **Community** to create an account. Copy the account key to a private password manager to use it on another device. The key gives access to the account and its private journal. Both devices need to connect to the same backend.
+Open **Journal → Account** or **Community → Account**. Choose **Create account**, enter an email address and a unique password (12–128 characters), then confirm it. Sign out and use **Sign in** with the same credentials to test persistence. Both devices must use the same backend. The sample flag only affects drawing feedback. Accounts are persisted in SQLite.
+
+Existing users can choose **Use an existing account key**, then **Add email and password → Link email**. This keeps the same account ID, journal, and posts. Linking permanently invalidates the previous key on every device.
+
+The backend stores salted scrypt hashes and issues separate 30-day sessions. The app stores the session in Keychain. Signing out removes it locally and requests server revocation. If offline, server revocation may fail. Email ownership verification and password recovery are not implemented. Use test credentials for local development.
+
+Run `node --test --test-concurrency=1 backend/*.test.mjs` for isolated account tests. The simulator now uses port 8790 so it can start the updated service even if an earlier version is still on 8789.
 
 Choose **Sync journal → Sync now** to upload and restore journal entries. Sync includes photos, self-checks, and feedback. A deleted account entry is removed on other devices the next time they sync. Signed-out practice stays available on the device.
 

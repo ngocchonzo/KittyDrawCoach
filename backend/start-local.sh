@@ -7,7 +7,7 @@ case "${PLATFORM_NAME:-iphonesimulator}" in
   *) exit 0 ;;
 esac
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-if curl --silent --fail --max-time 2 http://127.0.0.1:8787/health >/dev/null; then
+if curl --silent --fail --max-time 2 http://127.0.0.1:8790/health >/dev/null; then
   exit 0
 fi
 if ! command -v node >/dev/null; then

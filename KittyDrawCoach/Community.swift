@@ -46,7 +46,7 @@ enum CommunityService {
             return url
         }
         #if DEBUG && targetEnvironment(simulator)
-        return URL(string: "http://localhost:8787/community")
+        return URL(string: "http://localhost:8790/community")
         #else
         return nil
         #endif
@@ -533,7 +533,7 @@ struct CommunityShareActions: View {
 
         var message: String {
             switch self {
-            case .publish: "People in Community can see the photo and lesson name. Make sure the photo contains only your drawing."
+            case .publish: "Ask a grown-up first. Everyone here can see your picture. Show only your drawing, without names or faces."
             case .remove: "Your saved drawing will still be available in Journal."
             }
         }

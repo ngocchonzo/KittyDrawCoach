@@ -7,7 +7,7 @@ export class RequestError extends Error {
   }
 }
 
-export async function readJSON(request) {
+export async function readJSON(request, limit = maxBodySize) {
   if (request.headers['content-type']?.split(';')[0].trim() !== 'application/json') {
     throw new RequestError(415, 'Use application/json.');
   }
@@ -15,9 +15,9 @@ export async function readJSON(request) {
   let size = 0;
   for await (const chunk of request.iterator({ destroyOnReturn: false })) {
     size += chunk.length;
-    if (size > maxBodySize) {
+    if (size > limit) {
       request.resume();
-      throw new RequestError(413, 'The drawing photo is too large.');
+      throw new RequestError(413, limit !== maxBodySize ? 'Request too large.' : 'The drawing photo is too large.');
     }
     chunks.push(chunk);
   }

@@ -45,11 +45,20 @@ final class PracticeStore: ObservableObject {
     }
 
     func recommendation(for skill: DrawingSkill, experience: Experience) -> Lesson? {
-        guard let recent = entries.first(where: { Lesson.find($0.lessonID)?.skill == skill }),
-              let position = skill.lessons.firstIndex(where: { $0.id == recent.lessonID }) else {
-            return skill.lessons.dropFirst(experience.startingIndex).first ?? skill.lessons.first
+        let choices = skill.lessons
+        let history = entries.filter { Lesson.find($0.lessonID)?.skill == skill }
+        guard let recent = history.first,
+              let position = choices.firstIndex(where: { $0.id == recent.lessonID }) else {
+            return choices.dropFirst(experience.startingIndex).first ?? choices.first
         }
-        return skill.lessons.dropFirst(position + (recent.metGoal ? 1 : 0)).first ?? skill.lessons.last
+        let tried = Set(history.map(\.lessonID))
+        let rotated = Array(choices.dropFirst(position + 1)) + choices.prefix(position + 1)
+        if let fresh = rotated.first(where: { !tried.contains($0.id) }) { return fresh }
+        // Revisit an earlier challenge, but avoid suggesting the same drawing twice.
+        let alternatives = rotated.dropLast()
+        return alternatives.first { candidate in
+            history.first(where: { $0.lessonID == candidate.id })?.metGoal == false
+        } ?? rotated.first
     }
 
     func save(photo: UIImage, lesson: Lesson, metGoal: Bool, feedback: DrawingFeedback?) throws -> PracticeEntry {

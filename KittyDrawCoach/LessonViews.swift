@@ -8,6 +8,8 @@ struct LessonView: View {
     @EnvironmentObject private var store: PracticeStore
     @AppStorage("experience") private var experience = Experience.firstTime
     @State private var step = 0
+    @State private var hideGuide = false
+    @State private var ideaIndex = 0
     @State private var selection: PhotosPickerItem?
     @State private var photo: UIImage?
     @State private var isLoading = false
@@ -35,6 +37,9 @@ struct LessonView: View {
                 instructions
             } else if let savedEntry {
                 ReviewCard(lesson: lesson, entry: savedEntry, photo: photo)
+                if CommunityService.endpoint != nil {
+                    CommunityShareActions(entry: savedEntry, photo: photo)
+                }
                 if let next = store.recommendation(for: lesson.skill, experience: experience),
                    next.id != lesson.id {
                     NavigationLink {
@@ -113,9 +118,32 @@ struct LessonView: View {
                 .foregroundStyle(Theme.accent)
             ProgressView(value: Double(step + 1), total: Double(lesson.steps.count))
                 .accessibilityHidden(true)
+            if !hideGuide {
+                DrawingGuide(lesson: lesson, step: step)
+                    .frame(maxWidth: .infinity, maxHeight: 210)
+                    .background(lesson.skill.color.opacity(0.32), in: RoundedRectangle(cornerRadius: 18))
+            }
             Text(lesson.steps[step])
                 .font(.title3)
-                .frame(minHeight: 70, alignment: .topLeading)
+            Button {
+                hideGuide.toggle()
+            } label: {
+                Label(hideGuide ? "Show me a hint" : "Hide picture and try from memory",
+                      systemImage: hideGuide ? "eye" : "eye.slash")
+                    .frame(minHeight: 44)
+            }
+            if step == lesson.steps.count - 1, !lesson.ideas.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("Make it yours", systemImage: "sparkles")
+                        .font(.headline)
+                    Text(lesson.ideas[ideaIndex])
+                    Button("Try another idea") {
+                        ideaIndex = (ideaIndex + 1) % lesson.ideas.count
+                    }
+                    .frame(minHeight: 44)
+                }
+                .modifier(CardSurface(color: lesson.skill.color))
+            }
             Button(step == lesson.steps.count - 1 ? "Finish drawing" : "Next step") {
                 step += 1
             }
@@ -131,7 +159,7 @@ struct LessonView: View {
     private var submission: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Add a photo of your drawing").font(.title2.bold())
-            Text("Lay the paper flat, use good lighting, and fit the whole drawing in the frame.")
+            Text("Show just your page. Leave out faces and names.")
                 .foregroundStyle(Theme.muted)
             if isLoading { ProgressView("Loading photo…") }
             if let photo {
@@ -157,7 +185,7 @@ struct LessonView: View {
                     FeedbackNotes(feedback: feedback)
                 } else if DrawingFeedbackService.endpoint != nil {
                     Divider()
-                    Text("Get feedback on this drawing. The photo and lesson goal will be sent to the feedback service. Keep names and faces out of the frame.")
+                    Text("Ask a grown-up first. This sends your picture and lesson to the AI coach.")
                         .font(.subheadline).foregroundStyle(Theme.muted)
                     if feedbackRequest != nil {
                         ProgressView("Reviewing drawing…")
@@ -174,11 +202,11 @@ struct LessonView: View {
                     }
                 }
                 Divider()
-                Text("Self-check").font(.headline)
+                Text("My turn to check").font(.headline)
                 Text(lesson.checkpoint)
-                Button("Goal met") { save(photo, metGoal: true) }
+                Button("I did it!") { save(photo, metGoal: true) }
                     .buttonStyle(PrimaryButton())
-                Button("Needs more practice") { save(photo, metGoal: false) }
+                Button("I’ll try again") { save(photo, metGoal: false) }
                     .frame(minHeight: 44)
             }
             Button("Review instructions") { step = 0 }
@@ -212,6 +240,8 @@ struct LessonView: View {
     }
 
     private func savedEntryReset() {
+        hideGuide = false
+        ideaIndex = (ideaIndex + 1) % max(1, lesson.ideas.count)
         savedEntry = nil
         selection = nil
         photo = nil
@@ -237,15 +267,15 @@ struct JournalView: View {
                 Text(error).modifier(CardSurface())
             } else if store.entries.isEmpty {
                 VStack(alignment: .leading, spacing: 10) {
-                    Label("No practice sessions yet", systemImage: "book.closed").font(.headline)
-                    Text("Your drawings and self-check results will appear here after you save your first practice session.")
+                    Label("No drawings yet", systemImage: "book.closed").font(.headline)
+                    Text("Save your first picture to see it here.")
                         .foregroundStyle(Theme.muted)
                 }
                 .modifier(CardSurface())
             } else {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Saved sessions by skill").font(.headline)
-                    ForEach(DrawingSkill.allCases) { skill in
+                    Text("My drawings").font(.headline)
+                    ForEach(DrawingSkill.allCases.filter { skill in skill != .archive || store.entries.contains { Lesson.find($0.lessonID)?.skill == .archive } }) { skill in
                         HStack {
                             Label(skill.name, systemImage: skill.icon)
                             Spacer()
@@ -265,7 +295,7 @@ struct JournalView: View {
                                 Text(entry.date, format: Date.FormatStyle(date: .abbreviated, time: .shortened)
                                     .locale(Locale(identifier: "en")))
                                     .font(.subheadline).foregroundStyle(Theme.muted)
-                                Text(entry.metGoal ? "Goal met" : "Needs more practice")
+                                Text(entry.metGoal ? "I did it!" : "I’ll try again")
                                     .font(.subheadline.weight(.medium)).foregroundStyle(Theme.accent)
                             }
                             .modifier(CardSurface())
@@ -341,11 +371,11 @@ private struct ReviewCard: View {
                 Text("The drawing photo couldn’t be opened. Your self-check result is still available.")
                     .foregroundStyle(Theme.muted)
             }
-            Text("Self-check · \(entry.metGoal ? "Goal met" : "Needs more practice")")
+            Text("My turn to check · \(entry.metGoal ? "I did it!" : "I’ll try again")")
                 .font(.headline)
             Text(lesson.checkpoint)
             if entry.metGoal {
-                Text("You met your goal for this lesson. Try another lesson or draw it again to build confidence.")
+                Text("You did it! What will you draw next?")
             } else {
                 Text("Tip for next time").font(.headline)
                 Text(lesson.retryTip)

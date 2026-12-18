@@ -114,16 +114,16 @@ struct RootView: View {
                                 .frame(width: 100, height: 100)
                                 .background(.white.opacity(0.55), in: Circle())
                         }
-                        Text("Pick a skill and try a short drawing lesson today.")
+                        Text("Grab a pencil and paper. Let’s draw!")
                             .foregroundStyle(Theme.muted)
                         Button("Browse lessons") { tab = 1 }
                             .buttonStyle(PrimaryButton())
                     }
                     .modifier(CardSurface(color: Theme.lilac))
-                    Text("Choose a skill")
+                    Text("What shall we draw?")
                         .font(.title2.bold())
                         .accessibilityAddTraits(.isHeader)
-                    ForEach(DrawingSkill.allCases) { skill in
+                    ForEach(DrawingSkill.topics) { skill in
                         NavigationLink {
                             SkillView(skill: skill)
                         } label: {
@@ -193,7 +193,7 @@ private struct LevelSheet: View {
             Text("Hi, I’m Miu!")
                 .font(.largeTitle.bold())
                 .accessibilityAddTraits(.isHeader)
-            Text("How much drawing experience do you have? Miu will suggest a lesson to get you started.")
+            Text("Have you drawn before? I’ll help you pick a picture.")
                 .foregroundStyle(Theme.muted)
             ForEach(Experience.allCases) { level in
                 Button {
@@ -220,10 +220,10 @@ private struct LevelSheet: View {
 struct PracticeCatalog: View {
     var body: some View {
         StudioPage {
-            Text("What would you like to practice?")
+            Text("Pick a picture to draw.")
                 .font(.largeTitle.bold())
                 .accessibilityAddTraits(.isHeader)
-            ForEach(DrawingSkill.allCases) { skill in
+            ForEach(DrawingSkill.topics) { skill in
                 NavigationLink {
                     SkillView(skill: skill)
                 } label: {
@@ -249,7 +249,7 @@ private struct SkillRow: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(skill.name).font(.headline)
-                Text("\(skill.lessons.count) lessons").font(.subheadline).foregroundStyle(Theme.muted)
+                Text("\(skill.lessons.count) pictures · \(skill.lessons.first?.title ?? "")").font(.subheadline).foregroundStyle(Theme.muted)
             }
             Spacer()
             Image(systemName: "chevron.right")
@@ -287,6 +287,9 @@ struct SkillView: View {
                     LessonView(lesson: lesson)
                 } label: {
                     HStack {
+                        DrawingGuide(lesson: lesson, preview: true)
+                            .frame(width: 72, height: 54)
+                            .background(skill.color, in: RoundedRectangle(cornerRadius: 12))
                         VStack(alignment: .leading, spacing: 5) {
                             Text(lesson.title).font(.headline)
                             Label("\(lesson.minutes) min", systemImage: "clock")

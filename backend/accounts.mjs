@@ -1,8 +1,9 @@
+import { createAuth } from './auth.mjs';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { decodeJPEG, readJSON, RequestError, sendJSON } from './http.mjs';
 
 export const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const lessonID = /^(shape|proportion|perspective|shading)-[12]$/;
+export const lessonID = /^((shape|proportion|perspective|shading)-[12]|sun|kite|house|lamp|tree|flower|fish|cat|rocket|robot|cake|clock|mushroom|hills|butterfly|turtle|garden|village|ocean|space)$/;
 const accessKey = /^[a-f0-9]{64}$/;
 export const hash = value => createHash('sha256').update(value).digest('hex');
 
@@ -21,6 +22,7 @@ export function createAccountStore(db) {
       PRIMARY KEY (account_id, id)
     ) STRICT;
   `);
+  const auth = createAuth(db, hash);
   const accountByKey = db.prepare('SELECT id FROM accounts WHERE key_hash = ?');
   const addAccount = db.prepare('INSERT INTO accounts (id, key_hash) VALUES (?, ?)');
   const entries = db.prepare('SELECT id, metadata, deleted FROM journal WHERE account_id = ?');
@@ -40,8 +42,8 @@ export function createAccountStore(db) {
     const token = request.headers.authorization?.match(/^Bearer (.+)$/)?.[1]?.toLowerCase();
     if (!token) throw new RequestError(401, 'Sign in or open KittyDraw Coach.');
     if (accessKey.test(token)) {
-      const account = accountByKey.get(hash(token));
-      if (!account) throw new RequestError(401, 'The account key was not recognized.');
+      const account = auth.find(token) ?? accountByKey.get(hash(token));
+      if (!account) throw new RequestError(401, 'Invalid key or expired session. Sign in again.');
       const installation = request.headers['x-installation-id'];
       const owner = 'account:' + account.id;
       return { account, owner, guest: typeof installation === 'string' && uuid.test(installation) ? hash(installation.toLowerCase()) : owner };
@@ -52,6 +54,19 @@ export function createAccountStore(db) {
   }
 
   async function handleAccount(request, response) {
+    const route = request.url.match(/^\/community\/account\/(register|login|link|logout)$/)?.[1];
+    if (route && request.method === 'POST') {
+      if (route === 'logout') {
+        auth.revoke(request.headers.authorization?.match(/^Bearer (.+)$/)?.[1]?.toLowerCase() ?? '');
+        response.writeHead(204).end();
+        return;
+      }
+      const legacy = route === 'link' ? identity(request).account : null;
+      if (route === 'link' && (!legacy || legacy.email)) throw new RequestError(403, 'A legacy account key is required.');
+      const session = await auth.authenticate(request, route, legacy?.id);
+      sendJSON(response, route === 'login' ? 200 : 201, session);
+      return;
+    }
     if (request.url === '/community/account' && request.method === 'POST') {
       const key = randomBytes(32).toString('hex');
       const id = randomUUID();

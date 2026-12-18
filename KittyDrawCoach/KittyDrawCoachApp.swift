@@ -11,6 +11,7 @@ struct KittyDrawCoachApp: App {
                 .environmentObject(store)
                 .environmentObject(account)
                 .onChange(of: account.active?.id, initial: true) { _, id in store.accountID = id }
+                .task(id: account.active?.expires) { await account.monitorExpiration() }
                 .tint(Theme.accent)
                 .preferredColorScheme(.light)
         }

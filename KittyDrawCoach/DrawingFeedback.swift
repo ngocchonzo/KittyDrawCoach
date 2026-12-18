@@ -27,7 +27,7 @@ enum DrawingFeedbackService {
             return url
         }
         #if DEBUG && targetEnvironment(simulator)
-        return URL(string: "http://localhost:8787/feedback")
+        return URL(string: "http://localhost:8790/feedback")
         #else
         return nil
         #endif
@@ -69,11 +69,11 @@ struct FeedbackNotes: View {
             Label(feedback.isSample ? "Sample feedback" : "AI feedback", systemImage: "sparkles")
                 .font(.headline)
             if feedback.isSample {
-                Text("This preview shows an example response.")
+                Text("This is a sample tip.")
                     .foregroundStyle(Theme.muted)
             }
             Text(feedback.observation)
-            Text("What to try next").font(.subheadline.bold())
+            Text("Try this").font(.subheadline.bold())
             Text(feedback.nextStep)
         }
     }
